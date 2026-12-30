@@ -1,11 +1,11 @@
 
-const { use } = require("react");
 const prisma = require("../prisma")
 const jwt = require("jsonwebtoken");
+const bcrypt = require("bcryptjs");
 
 //Registering the user
 
-const registerUser = async (name,email,password)=>{
+const registerUser = async ({ name, email, password })=>{
 
     const existing = await prisma.user.findUnique({
         where:{
@@ -53,7 +53,7 @@ const loginUser = async (email,password) =>{
 
     const passwordMatch = await bcrypt.compare(password,user.password)
     if(!passwordMatch){
-        throw new Error("Invalid Password")
+        throw new Error("Invalid user or password")
     }
 
     const token = jwt.sign({

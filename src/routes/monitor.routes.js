@@ -1,5 +1,5 @@
 const express = require("express")
-const { createMonitor, checkWebsite, storeResults, getAllMonitors, updateMonitorController, deleteMonitorController, getMonitorChecksController } = require("../controllers/monitor.controllers");
+const { requireOwnedMonitor, createMonitor, checkWebsite, storeResults, getAllMonitors, updateMonitorController, deleteMonitorController, getMonitorChecksController } = require("../controllers/monitor.controllers");
 const authMiddleware = require("../middlware/auth-middleware");
 
 
@@ -10,13 +10,13 @@ router.use(authMiddleware);
 router.post("/",createMonitor)
 router.get("/",getAllMonitors)
 
-router.post("/check",checkWebsite)
-router.post("/store",storeResults)
+router.post("/check",requireOwnedMonitor,checkWebsite)
+router.post("/store",requireOwnedMonitor,storeResults)
 
-router.delete("/:id", deleteMonitorController);
+router.delete("/:id", requireOwnedMonitor, deleteMonitorController);
 
-router.put("/:id", updateMonitorController);
-router.get("/:id/checks", getMonitorChecksController);
+router.put("/:id", requireOwnedMonitor, updateMonitorController);
+router.get("/:id/checks", requireOwnedMonitor, getMonitorChecksController);
 
     
 
