@@ -47,7 +47,7 @@ The services use these local ports:
 - PostgreSQL: `localhost:5432`
 - Redis: `localhost:6123` mapped to Redis container port `6379`
 
-Set `.env` to point to the PostgreSQL database. Scheduler mode is disabled by default:
+Copy `.env.example` to `.env` and set it to point to the PostgreSQL database. Scheduler mode is disabled by default:
 
 ```env
 DATABASE_URL="postgresql://postgres:postgres@localhost:5432/monitor_uptime"
@@ -60,7 +60,7 @@ Generate Prisma Client and apply the schema:
 
 ```bash
 npm run prisma:generate
-npx prisma db push
+npm run db:push
 ```
 
 Start the API:
@@ -129,6 +129,9 @@ Content-Type: application/json
 
 Successful login returns the user details and a JWT that expires after one hour.
 Set `JWT_SECRET` in `.env` before using authentication.
+
+All `/api/monitors` routes need an `Authorization: Bearer <token>` header, and only
+return monitors that belong to the logged-in user.
 
 ### Create a monitor
 
@@ -250,6 +253,7 @@ Content-Type: application/json
 src/
   server.js                         Express API entry point
   prisma.js                         Prisma PostgreSQL client
+  redis.js                          Shared Redis connection settings
   controllers/auth.controller.js   Registration and login handlers
   controllers/monitor.controllers.js Monitor API handlers
   routes/authroutes.js              Authentication routes
@@ -270,17 +274,15 @@ npm start                 # Start the API
 npm run dev               # Start the API with Node watch mode
 npm run worker            # Start the BullMQ worker
 npm run prisma:generate   # Generate Prisma Client
-npx prisma db push        # Apply the Prisma schema to PostgreSQL
+npm run db:push           # Apply the Prisma schema to PostgreSQL
 ```
 
 ## Current limitations
 
 - Newly created repeatable jobs are added when the monitor is created; existing monitors need their jobs recreated if Redis data is cleared.
 - BullMQ mode requires the API, Redis, and worker to be running.
-- The Docker setup exposes Redis on host port `6123`; the worker uses that port, while the queue producer currently uses `localhost:6379`. Align those queue connection settings when running the BullMQ API flow with Docker.
 - Scheduler mode only loads monitors at API startup.
 - The immediate `/api/monitors/check` endpoint stores a check but does not update monitor status or create or resolve incidents.
-- Monitor routes currently do not enforce JWT authorization, even though registration and login are available.
 - Failed jobs are copied to `monitor-failed`, but no consumer is implemented for that queue yet.
 
 ## Troubleshooting

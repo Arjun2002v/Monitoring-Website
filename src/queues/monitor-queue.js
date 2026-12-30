@@ -1,17 +1,12 @@
 const { Queue } = require("bullmq");
+const connection = require("../redis");
 
 const monitorQueue = new Queue("monitor-checks", {
-    connection: {
-        host: "localhost",
-        port: 6379
-    }
+    connection
 });
 
 const monitorFailed = new Queue("monitor-failed",{
-    connection:{
-        host:"localhost",
-        port:6379
-    }
+    connection
 })
 
 const scheduleMonitor = async (monitor) => {

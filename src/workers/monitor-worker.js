@@ -1,4 +1,5 @@
 const { Worker } = require("bullmq");
+const connection = require("../redis");
 
 const {
     checkWebsite,
@@ -71,10 +72,7 @@ if (oldStatus !== "DOWN" && newStatus === "DOWN") {
         console.log("Resolved incident:", resolvedIncident);
     },
     {
-        connection: {
-            host: "127.0.0.1",
-            port: 6123
-        }
+        connection
     }
 );
 
@@ -98,3 +96,4 @@ worker.on("failed", async (job, error) => {
 
     console.log(failedJob);
 });
+

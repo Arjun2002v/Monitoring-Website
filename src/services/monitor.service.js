@@ -1,6 +1,6 @@
 // Shared Prisma client used for all monitor database operations.
 const prisma = require("../prisma");
-const { scheduleMonitor } = require("../queues/monitor-queue");
+const { scheduleMonitor, removeMonitorSchedule } = require("../queues/monitor-queue");
 
 
 
@@ -12,7 +12,8 @@ const createMonitor = async (monitorData) => {
         data: {
             name: monitorData.name,
             url: monitorData.url,
-            interval: monitorData.interval
+            interval: monitorData.interval,
+            userId: monitorData.userId
         }
     });
 
@@ -129,9 +130,11 @@ const getMonitorsById =async (id) =>{
 }
 
 // Retrieves all monitors with the newest monitors first.
-const getMonitors =async () =>{
+const getMonitors =async (userId) =>{
 
+   // Without a userId (the learning scheduler) every monitor is returned.
    const result = await prisma.monitor.findMany({
+    where: userId ? { userId } : {},
     orderBy:{
         createdAt:"desc"
     }
@@ -143,7 +146,7 @@ return result
 // Creates an incident record for a monitor when it enters a down state.
 const incidentMonitor = async (id) => {
 
-    const result = await prisma.Incident.create({
+    const result = await prisma.incident.create({
         data:{
             monitorId:Number(id),
             resolvedAt:null
@@ -157,7 +160,7 @@ const incidentMonitor = async (id) => {
 
 // Finds the open incident for a monitor, if one exists.
 const getIncidentMonitors = async(id)=>{
-    const result = await prisma.Incident.findFirst({
+    const result = await prisma.incident.findFirst({
         where:{
             monitorId:Number(id),
             resolvedAt: null
@@ -217,7 +220,7 @@ const resolveOpenIncidents = async (monitorId) =>{
     if(!incidents){
         return null
     }
-    const result = await prisma.Incident.update({
+    const result = await prisma.incident.update({
         where:{
             id:incidents.id
         },

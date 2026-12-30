@@ -1,6 +1,21 @@
 const monitorService = require("../services/monitor.service")
 
 
+// Stops one user from reading or changing another user's monitors.
+const requireOwnedMonitor = async (req, res, next) => {
+    try {
+        const id = Number(req.params.id ?? req.body?.monitorId);
+        const monitor = Number.isInteger(id) ? await monitorService.getMonitorsById(id) : null;
+
+        if (!monitor || monitor.userId !== req.user.userId) {
+            return res.status(404).json({ success: false, message: "Monitor not found" });
+        }
+        next();
+    } catch (error) {
+        next(error);
+    }
+};
+
 const createMonitor = async (req,res)=>{
     const{url,name,interval} = req.body;
 
@@ -14,8 +29,8 @@ const createMonitor = async (req,res)=>{
 
     }
 
-    const monitor = monitorService.createMonitor({
-        url,name,interval
+    const monitor = await monitorService.createMonitor({
+        url,name,interval,userId:req.user.userId
     })
     return res.status(201).json({
         success:true,
@@ -66,7 +81,7 @@ const createMonitor = async (req,res)=>{
   
  }
 
- const storeResults = (req, res) => {
+ const storeResults = async (req, res) => {
     const { monitorId, result } = req.body || {};
 
     if (!result || typeof result !== "object") {
@@ -76,25 +91,25 @@ const createMonitor = async (req,res)=>{
         });
     }
 
-    const storedResult = monitorService.storeResults(monitorId, result);
+    const storedResult = await monitorService.storeResults(monitorId, result);
     return res.status(201).json({
         success: true,
         data: storedResult
     });
  };
 
- const getAllMonitors = (_,res)=>{
+ const getAllMonitors = async (req,res)=>{
     try{
-         const result = monitorService.getMonitors()
+         const result = await monitorService.getMonitors(req.user.userId)
          res.status(200).json({
-            message:result,
-            success:"true"
+            success:true,
+            data:result
          })
 
     }catch(error){
         res.status(500).json({
-               success:"false",
-            message:error
+               success:false,
+            message:error.message
         })
 
     }
@@ -128,7 +143,7 @@ const getMonitorChecksController = async (req, res) => {
         const pageNumber = Number(page);
         const limitNumber = Number(limit);
 
-        const { result, total } = await getMonitorChecks(
+        const { result, total } = await monitorService.getMonitorChecks(
             id,
             pageNumber,
             limitNumber,
@@ -177,6 +192,7 @@ const updateMonitorController = async (req, res) => {
 };
 
  module.exports = {
+    requireOwnedMonitor,
     createMonitor,
     checkWebsite,
     storeResults,
